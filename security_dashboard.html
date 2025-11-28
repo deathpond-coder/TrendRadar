@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安全工程师 KPI 仪表盘</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #0f172a;
+            --card: rgba(15, 23, 42, 0.85);
+            --border: rgba(148, 163, 184, 0.2);
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-2: #c084fc;
+            --accent-3: #f472b6;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #020617 55%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 32px 24px 48px;
+        }
+
+        .page {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            padding: 32px;
+            border-radius: 24px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(124, 58, 237, 0.18));
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(15, 23, 42, 0.6);
+            margin-bottom: 32px;
+        }
+
+        .page-header h1 {
+            margin: 0 0 12px;
+            font-size: clamp(26px, 3vw, 36px);
+            font-weight: 700;
+        }
+
+        .header-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .badge.medium {
+            background: rgba(251, 191, 36, 0.15);
+            color: #fbbf24;
+        }
+
+        .badge.low {
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--success);
+        }
+
+        .badge.high {
+            background: rgba(248, 113, 113, 0.18);
+            color: var(--danger);
+        }
+
+        .section {
+            margin-bottom: 28px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+
+        .grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .grid.kpis {
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        }
+
+        .grid.two-col {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px 24px;
+            box-shadow: 0 10px 35px rgba(2, 6, 23, 0.55);
+        }
+
+        .kpi-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+            margin-bottom: 10px;
+        }
+
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .trend {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .trend.up {
+            color: var(--success);
+        }
+
+        .trend.down {
+            color: var(--danger);
+        }
+
+        .trend span {
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        canvas {
+            width: 100% !important;
+            max-height: 260px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: 1.8fr 1fr;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .summary-text {
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .action-item {
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--text);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .action-item strong {
+            display: block;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+        }
+
+        th {
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .severity-pill {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .severity-pill.critical {
+            background: rgba(248, 113, 113, 0.18);
+            color: var(--danger);
+        }
+
+        .severity-pill.high {
+            background: rgba(251, 146, 60, 0.2);
+            color: #fb923c;
+        }
+
+        .severity-pill.medium {
+            background: rgba(234, 179, 8, 0.15);
+            color: #facc15;
+        }
+
+        .severity-pill.low {
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--success);
+        }
+
+        .progress {
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .pill {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: rgba(226, 232, 240, 0.08);
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 960px) {
+            body {
+                padding: 24px 16px 40px;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .header-meta {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            th, td {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header class="page-header">
+            <div class="header-meta">
+                <span>分析窗口：近 7 天</span>
+                <span>环境：混合云 · 全球区域</span>
+                <span>分析人：SOC L2 - 李晨</span>
+            </div>
+            <h1>安全工程师 KPI 仪表盘</h1>
+            <div class="summary">
+                <p class="summary-text" id="executiveSummary"></p>
+                <div class="action-list" id="actionList"></div>
+            </div>
+        </header>
+
+        <section class="section">
+            <div class="section-title">核心 KPI</div>
+            <div class="grid kpis" id="kpiGrid"></div>
+        </section>
+
+        <section class="section grid two-col">
+            <div class="card">
+                <div class="section-title">检测 & 响应趋势</div>
+                <canvas id="trendChart"></canvas>
+            </div>
+            <div class="card">
+                <div class="section-title">告警严重度分布</div>
+                <canvas id="severityChart"></canvas>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">关键事件（本周）</div>
+            <div class="card" style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>事件编号</th>
+                            <th>严重度</th>
+                            <th>检测 → 响应</th>
+                            <th>当前状态</th>
+                            <th>负责人</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidentTable"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="section grid two-col">
+            <div class="card" id="vulnCard"></div>
+            <div class="card" id="awarenessCard"></div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">自动化 & 响应行动</div>
+            <div class="card">
+                <div id="automationMetrics"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 示例数据，可接入 SIEM、SOAR、VM、钓鱼演练平台等真实数据源
+        const dashboardData = {
+            lastUpdated: "2025-11-28 08:30 CST",
+            riskLevel: "medium",
+            summary: "检测覆盖率保持在 92%，关键攻击面已受控。近 48 小时共定位 3 起高危事件，均在 SLA 内完成遏制。需注意云工作负载新增端口暴露导致的攻击面扩张，建议本周完成隔离变更。",
+            actions: [
+                { title: "云侧暴露面清理", detail: "锁定 8 个来自临时调度的暴露端口，优先处理 VPC-prod-02。" },
+                { title: "零信任策略回归测试", detail: "SOAR 剧本 4.2 本周上线前需完成回归，验证与 IAM 联动。" },
+                { title: "鱼叉钓鱼复盘", detail: "对点击邮件的 3 名员工安排定向培训，复核 M365 规则。" }
+            ],
+            kpis: [
+                { title: "平均检测时间 (MTTD)", value: "32 分钟", change: -12, target: "≤ 45 分钟" },
+                { title: "平均响应时间 (MTTR)", value: "2.8 小时", change: -8, target: "≤ 4 小时" },
+                { title: "告警自动化处置率", value: "56%", change: +5, target: "≥ 60%" },
+                { title: "补丁 SLA 命中率", value: "94%", change: +3, target: "≥ 92%" },
+                { title: "关键资产覆盖率", value: "92%", change: +2, target: "≥ 95%" },
+                { title: "鱼叉钓鱼点击率", value: "2.1%", change: -0.9, target: "≤ 3%" }
+            ],
+            trend: {
+                labels: ["11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28"],
+                incidents: [5, 6, 4, 7, 5, 6, 4],
+                mttd: [42, 38, 36, 34, 33, 32, 32],
+                mttr: [4.2, 3.7, 3.5, 3.1, 3.0, 2.9, 2.8]
+            },
+            severity: { critical: 3, high: 6, medium: 9, low: 5 },
+            incidents: [
+                { id: "INC-2025-231", severity: "critical", detection: "7 分钟", response: "2.1 小时", status: "遏制完成", owner: "蓝队值班" },
+                { id: "INC-2025-228", severity: "high", detection: "25 分钟", response: "3.0 小时", status: "根因分析", owner: "云安全组" },
+                { id: "INC-2025-226", severity: "high", detection: "18 分钟", response: "2.4 小时", status: "补丁回滚验证", owner: "终端团队" },
+                { id: "INC-2025-222", severity: "medium", detection: "46 分钟", response: "5.1 小时", status: "监控观察", owner: "SOC L1" }
+            ],
+            vulnerability: {
+                backlog: { critical: 4, high: 11, medium: 18, low: 7 },
+                compliance: 88,
+                avgExposure: 5.2,
+                overdue: 3
+            },
+            awareness: {
+                training: 96,
+                reportRate: 68,
+                clickRate: 2.1,
+                campaigns: 4
+            },
+            automation: [
+                { label: "每日自动阻断", value: "37 次", detail: "WAF / EDR 联动" },
+                { label: "SOAR 剧本", value: "24 条", detail: "覆盖 6 大攻击路径" },
+                { label: "自动隔离成功率", value: "56%", detail: "容器+终端" },
+                { label: "高信噪比检测", value: "78%", detail: "日志相关性规则" }
+            ]
+        };
+
+        const summaryEl = document.getElementById("executiveSummary");
+        summaryEl.textContent = dashboardData.summary + ` · 更新时间：${dashboardData.lastUpdated}`;
+
+        const actionList = document.getElementById("actionList");
+        dashboardData.actions.forEach(action => {
+            const node = document.createElement("div");
+            node.className = "action-item";
+            node.innerHTML = `<strong>${action.title}</strong>${action.detail}`;
+            actionList.appendChild(node);
+        });
+
+        const kpiGrid = document.getElementById("kpiGrid");
+        dashboardData.kpis.forEach(kpi => {
+            const card = document.createElement("div");
+            card.className = "card";
+            const isUp = kpi.change >= 0;
+            card.innerHTML = `
+                <div class="kpi-title">${kpi.title}</div>
+                <div class="kpi-value">${kpi.value}</div>
+                <div class="trend ${isUp ? "up" : "down"}">
+                    ${isUp ? "↑" : "↓"} ${Math.abs(kpi.change)}%
+                    <span>目标 ${kpi.target}</span>
+                </div>
+            `;
+            kpiGrid.appendChild(card);
+        });
+
+        const incidentTable = document.getElementById("incidentTable");
+        dashboardData.incidents.forEach(incident => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${incident.id}</td>
+                <td><span class="severity-pill ${incident.severity}">${incident.severity.toUpperCase()}</span></td>
+                <td>${incident.detection} → ${incident.response}</td>
+                <td>${incident.status}</td>
+                <td>${incident.owner}</td>
+            `;
+            incidentTable.appendChild(row);
+        });
+
+        // 漏洞与补丁卡片
+        const vulnCard = document.getElementById("vulnCard");
+        const vuln = dashboardData.vulnerability;
+        vulnCard.innerHTML = `
+            <div class="section-title">漏洞修复 & 补丁</div>
+            <div class="metric-row">
+                <span>补丁 SLA 命中率</span>
+                <span>${vuln.compliance}%</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${vuln.compliance}%"></div></div>
+            <div class="metric-row"><span>平均暴露天数</span><strong>${vuln.avgExposure} 天</strong></div>
+            <div class="metric-row"><span>逾期项</span><strong>${vuln.overdue} 个</strong></div>
+            <div class="metric-row"><span>漏洞积压</span><span>严重/高/中/低：${vuln.backlog.critical}/${vuln.backlog.high}/${vuln.backlog.medium}/${vuln.backlog.low}</span></div>
+        `;
+
+        // 安全意识卡片
+        const awarenessCard = document.getElementById("awarenessCard");
+        const aw = dashboardData.awareness;
+        awarenessCard.innerHTML = `
+            <div class="section-title">人员意识 & 钓鱼演练</div>
+            <div class="metric-row"><span>培训完成率</span><strong>${aw.training}%</strong></div>
+            <div class="metric-row"><span>钓鱼点击率</span><strong>${aw.clickRate}%</strong></div>
+            <div class="metric-row"><span>钓鱼报告率</span><strong>${aw.reportRate}%</strong></div>
+            <div class="metric-row"><span>当月演练批次</span><strong>${aw.campaigns}</strong></div>
+        `;
+
+        // 自动化信息
+        const automationEl = document.getElementById("automationMetrics");
+        automationEl.style.display = "grid";
+        automationEl.style.gap = "12px";
+        automationEl.style.gridTemplateColumns = "repeat(auto-fit, minmax(200px, 1fr))";
+        dashboardData.automation.forEach(item => {
+            const card = document.createElement("div");
+            card.className = "action-item";
+            card.style.background = "rgba(192, 132, 252, 0.12)";
+            card.style.borderColor = "rgba(192, 132, 252, 0.4)";
+            card.innerHTML = `<strong>${item.label}</strong>${item.value} · ${item.detail}`;
+            automationEl.appendChild(card);
+        });
+
+        // 波形图：MTTD / MTTR / 事件量
+        const trendCtx = document.getElementById("trendChart");
+        new Chart(trendCtx, {
+            type: "line",
+            data: {
+                labels: dashboardData.trend.labels,
+                datasets: [
+                    {
+                        type: "line",
+                        label: "MTTD (分钟)",
+                        data: dashboardData.trend.mttd,
+                        borderColor: "#38bdf8",
+                        backgroundColor: "rgba(56, 189, 248, 0.1)",
+                        tension: 0.4,
+                        borderWidth: 3,
+                        yAxisID: "y"
+                    },
+                    {
+                        type: "line",
+                        label: "MTTR (小时)",
+                        data: dashboardData.trend.mttr,
+                        borderColor: "#c084fc",
+                        backgroundColor: "rgba(192, 132, 252, 0.15)",
+                        tension: 0.4,
+                        borderDash: [6, 3],
+                        borderWidth: 3,
+                        yAxisID: "y1"
+                    },
+                    {
+                        type: "bar",
+                        label: "告警数量",
+                        data: dashboardData.trend.incidents,
+                        backgroundColor: "rgba(15, 118, 110, 0.35)",
+                        borderRadius: 6,
+                        yAxisID: "y2"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        type: "linear",
+                        position: "left",
+                        grid: { color: "rgba(148, 163, 184, 0.15)" },
+                        ticks: { color: varMuted() }
+                    },
+                    y1: {
+                        type: "linear",
+                        position: "right",
+                        grid: { drawOnChartArea: false },
+                        ticks: { color: varMuted() }
+                    },
+                    y2: {
+                        type: "linear",
+                        position: "right",
+                        display: false,
+                        min: 0,
+                        suggestedMax: 8
+                    },
+                    x: {
+                        ticks: { color: varMuted() },
+                        grid: { color: "rgba(148, 163, 184, 0.1)" }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: varMuted() }
+                    }
+                }
+            }
+        });
+
+        // 严重度分布
+        const severityCtx = document.getElementById("severityChart");
+        new Chart(severityCtx, {
+            type: "doughnut",
+            data: {
+                labels: ["Critical", "High", "Medium", "Low"],
+                datasets: [
+                    {
+                        data: Object.values(dashboardData.severity),
+                        backgroundColor: ["#f87171", "#fb923c", "#fbbf24", "#34d399"],
+                        borderWidth: 0
+                    }
+                ]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { color: varMuted() }
+                    }
+                },
+                cutout: "70%"
+            }
+        });
+
+        function varMuted() {
+            return getComputedStyle(document.documentElement).getPropertyValue("--muted") || "#94a3b8";
+        }
+    </script>
+</body>
+</html>
