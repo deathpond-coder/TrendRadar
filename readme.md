@@ -980,6 +980,50 @@ frequency_words.txt 文件增加了一个【必须词】功能，使用 + 号
       - `TELEGRAM_CHAT_ID`：填入第 2 步获得的 Chat ID
    </details>
 
+#### 🆓 Telegram 信用卡檢查 Bot
+
+> 已新增 `telegram_credit_card_bot.py`，可直接檢查信用卡號是否通過 Luhn 與長度規則，並自動辨識卡種、遮罩卡號。以下提供本地與免費部署步驟：
+
+<details>
+<summary><strong>👉 本地快速驗證 (約 3 分鐘)</strong></summary>
+
+1. 取得 Bot Token：照上方步驟使用 BotFather 建立 Bot
+2. 安裝依賴：
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate  # Windows 使用 .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+3. 設定環境變數：
+   ```bash
+   export TELEGRAM_BOT_TOKEN="123456789:YourToken"
+   ```
+4. 啟動 Bot：
+   ```bash
+   python telegram_credit_card_bot.py
+   ```
+5. 回到 Telegram 與 Bot 對話，輸入 `/check 4242 4242 4242 4242` 或直接貼上多筆卡號即可得到檢查結果（僅做格式/Luhn 驗證，請勿輸入真實個資）
+
+</details>
+
+<details>
+<summary><strong>👉 免費雲端部署方案 (Render Worker 範例)</strong></summary>
+
+1. Fork 本專案到自己的 GitHub 帳號
+2. 在 [Render](https://render.com) 免費註冊並登入
+3. 點擊 "New +" → "Background Worker"
+4. 選擇剛剛 fork 的倉庫，Branch 建議 `main` 或你的功能分支
+5. Build Command：`pip install -r requirements.txt`
+6. Start Command：`python telegram_credit_card_bot.py`
+7. 在「Environment」區塊新增：
+   - `TELEGRAM_BOT_TOKEN`：填入 Bot Token
+8. 建議將 Worker Plan 選擇免費等級（Free plan 每月 750 小時，夠長輪詢使用）
+9. 點擊「Create Worker」後等待部署完成，即可 24/7 免費運行
+
+> 其他免費替代：Railway、Fly.io、Zeabur 皆可使用同樣的 Build/Start Command；若平台要求 HTTP 服務，可改用 `application.run_polling()` 並開啟 keep-alive，或改寫成 webhook 模式。
+
+</details>
+
    <details>
    <summary> <strong>👉 邮件推送</strong>（支持所有主流邮箱）</summary>
    <br>
